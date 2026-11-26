@@ -16,10 +16,26 @@
 import argparse
 import importlib
 import pkgutil
+import os
 from board_specific_workflows import workflow_factory, parse_workflow_args
 from litex.soc.integration import soc
 from litex_boards import targets
 from typing import Callable
+
+
+def load_bitstream_file(target, filename, variant=None, toolchain=None):
+    """Program an existing file using only the board platform, without a SoC."""
+    filename = os.path.abspath(filename)
+    if not os.path.isfile(filename):
+        raise FileNotFoundError(filename)
+    platform_module = importlib.import_module(f'litex_boards.platforms.{target}')
+    kwargs = {}
+    if variant is not None:
+        kwargs['variant'] = variant
+    if toolchain is not None:
+        kwargs['toolchain'] = toolchain
+    platform = platform_module.Platform(**kwargs)
+    platform.create_programmer().load_bitstream(filename)
 
 
 def get_soc_constructor(target: str) -> Callable[..., soc.LiteXSoC]:
@@ -39,7 +55,22 @@ def main():
                         action='store_true',
                         help='Perform pre-lxterm loading procedures.')
     parser.add_argument('--software-path', help='Path to software to load')
+    parser.add_argument('--load-only', action='store_true',
+                        help='Program an existing bitstream without constructing a SoC')
+    parser.add_argument('--bitstream-file', help='Exact bitstream filename to load')
+    parser.add_argument('--target', default='digilent_arty')
+    parser.add_argument('--variant')
+    parser.add_argument('--toolchain')
     purpose, _ = parser.parse_known_args()
+
+    if purpose.load_only:
+        if not purpose.bitstream_file:
+            parser.error('--load-only requires --bitstream-file')
+        if purpose.software_load:
+            parser.error('--load-only cannot be combined with --software-load')
+        load_bitstream_file(purpose.target, purpose.bitstream_file,
+                            purpose.variant, purpose.toolchain)
+        return
 
     args = parse_workflow_args()
     assert not (args.with_ethernet and args.with_etherbone)

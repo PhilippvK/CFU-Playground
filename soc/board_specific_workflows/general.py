@@ -119,7 +119,7 @@ class GeneralSoCWorkflow():
             soc_builder: The LiteX builder used to build the SoC.
         """
         prog = soc.platform.create_programmer()
-        bitstream_filename = self.format_bitstream_filename(
+        bitstream_filename = getattr(self.args, 'bitstream_file', None) or self.format_bitstream_filename(
             soc_builder.gateware_dir, soc.build_name)
         prog.load_bitstream(bitstream_filename)
 

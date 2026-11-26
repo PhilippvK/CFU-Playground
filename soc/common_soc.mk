@@ -118,7 +118,7 @@ load_hook:
 
 prog: $(BITSTREAM) check-timing
 	@echo Loading bitstream onto board
-	$(TARGET_RUN) --no-compile-software --load
+	$(TARGET_RUN) --no-compile-software --load --bitstream-file "$(BITSTREAM)"
 
 PROG_RETRIES ?= 3
 PROG_RETRY_DELAY ?= 2
@@ -128,7 +128,7 @@ prog-only:
 	@test -f "$(BITSTREAM)" || { echo "Missing bitstream: $(BITSTREAM)"; exit 1; }
 	@for attempt in $$(seq 1 $(PROG_RETRIES)); do \
 		echo "Programming attempt $$attempt/$(PROG_RETRIES)"; \
-		if $(TARGET_RUN) --no-compile-software --load; then \
+		if $(TARGET_RUN) --load-only --bitstream-file "$(BITSTREAM)"; then \
 			exit 0; \
 		fi; \
 		if [ "$$attempt" -lt "$(PROG_RETRIES)" ]; then \
