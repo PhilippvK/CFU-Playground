@@ -29,6 +29,11 @@ class GeneralSoCWorkflowTest(unittest.TestCase):
     """
     def setUp(self):
         """Sets up mocks and fakes used throughout the tests."""
+        # Unit tests must not copy or build CPU sources on the host.
+        for name in ('copy_cpu_variant_if_needed', 'build_cpu_variant_if_needed'):
+            patcher = mock.patch.object(general, name)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         # Generates a real argparse Namespace for testing.
         self.target = 'test_target'
         self.build = True
@@ -112,6 +117,11 @@ class GeneralSoCWorkflowTest(unittest.TestCase):
         # Check the return value of builder_argdict is used.
         self.assertEqual(argdict_return['output_dir'],
                          constructor_kwargs['output_dir'])
+
+    def test_load_explicit_filename(self):
+        self.args.bitstream_file = '/existing/custom-name.bit'
+        self.simple_init().load(self.soc, self.builder)
+        self.programmer.load_bitstream.assert_called_once_with(self.args.bitstream_file)
 
     def test_load(self):
         """Tests functionality of the load method."""
